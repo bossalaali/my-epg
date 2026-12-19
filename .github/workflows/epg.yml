@@ -2,8 +2,11 @@ name: Update EPG + Playlist
 
 on:
   schedule:
-    - cron: "17 0,12 * * *"   # مرتين يومياً
+    - cron: "17 */6 * * *"   # كل 6 ساعات
   workflow_dispatch:
+  push:
+    paths:
+      - favorites.txt
 
 permissions:
   contents: write
@@ -57,6 +60,7 @@ jobs:
           [ -n "$GIST_ID" ] || { echo "ما قدرت أسوي الـ Gist - تأكد من صلاحية gist في التوكن"; exit 1; }
           git clone -q "https://x-access-token:${GH_TOKEN}@gist.github.com/${GIST_ID}.git" gist
           cp playlist.m3u gist/playlist.m3u
+          [ -f my-series.json ] && cp my-series.json gist/my-series.json || true
           cd gist
           git config user.name "epg-bot"
           git config user.email "epg-bot@users.noreply.github.com"
