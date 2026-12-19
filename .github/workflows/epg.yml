@@ -43,13 +43,13 @@ jobs:
       # 2) قائمة الاشتراك + رابط الـ EPG في ملف واحد داخل Gist سري (ينشأ تلقائياً أول مرة)
       - name: Build playlist and push to secret gist
         env:
-          M3U_URL: ${{ secrets.M3U_URL }}
+          XTREAM_SERVER: ${{ secrets.XTREAM_SERVER }}
+          XTREAM_USER: ${{ secrets.XTREAM_USER }}
+          XTREAM_PASS: ${{ secrets.XTREAM_PASS }}
           GH_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: |
-          EPG="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/guide.xml.gz"
-          curl -fsSL -A "VLC/3.0.20 LibVLC/3.0.20" "$M3U_URL" -o raw.m3u
-          grep -q "#EXTINF" raw.m3u || { echo "الرابط ما رجّع قائمة قنوات"; exit 1; }
-          { echo "#EXTM3U url-tvg=\"$EPG\" x-tvg-url=\"$EPG\""; grep -v '^#EXTM3U' raw.m3u; } > playlist.m3u
+          export EPG_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/guide.xml.gz"
+          python3 scripts/build_playlist.py
           GIST_ID=$(gh api "gists?per_page=100" --jq '.[] | select(.description=="my-epg-playlist") | .id' | head -1)
           if [ -z "$GIST_ID" ]; then
             echo "#EXTM3U" > playlist-init.m3u
