@@ -66,7 +66,7 @@ jobs:
           fi
           [ -n "$GIST_ID" ] || { echo "ما قدرت أسوي الـ Gist - تأكد من صلاحية gist في التوكن"; exit 1; }
           git clone -q "https://x-access-token:${GH_TOKEN}@gist.github.com/${GIST_ID}.git" gist
-          cp playlist.m3u gist/playlist.m3u
+          cp playlist.m3u movies.m3u series.m3u gist/
           [ -f my-series.json ] && cp my-series.json gist/my-series.json || true
           cd gist
           git config user.name "epg-bot"

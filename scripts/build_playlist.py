@@ -26,6 +26,8 @@ def api_list(action):
         return []
 
 out = [header.rstrip("\n")]
+movies_out = ["#EXTM3U"]
+series_out = ["#EXTM3U"]
 
 # 1) 📺 القنوات المباشرة (مع tvg-id عشان تربط مع الـ EPG)
 cats = {c["category_id"]: c["category_name"] for c in api_list("get_live_categories")}
@@ -41,9 +43,9 @@ vcats = {c["category_id"]: c["category_name"] for c in api_list("get_vod_categor
 vod = api_list("get_vod_streams")
 for s in vod:
     name = (s.get("name") or "").replace(",", " ")
-    out.append(f'#EXTINF:-1 tvg-name="{name}" tvg-logo="{s.get("stream_icon") or ""}" '
+    movies_out.append(f'#EXTINF:-1 tvg-name="{name}" tvg-logo="{s.get("stream_icon") or ""}" '
                f'group-title="🎬 {vcats.get(s.get("category_id"), "")}",{name}')
-    out.append(f"{server}/movie/{user}/{pw}/{s['stream_id']}.{s.get('container_extension') or 'mp4'}")
+    movies_out.append(f"{server}/movie/{user}/{pw}/{s['stream_id']}.{s.get('container_extension') or 'mp4'}")
 
 # 3) 📚 المسلسلات (من القائمة الجاهزة get.php)
 n_series = 0
@@ -52,14 +54,18 @@ try:
     lines = raw.splitlines()
     for i, l in enumerate(lines):
         if l.startswith("#EXTINF") and i + 1 < len(lines) and "/series/" in lines[i + 1]:
-            out.append(l); out.append(lines[i + 1]); n_series += 1
+            series_out.append(l); series_out.append(lines[i + 1]); n_series += 1
 except Exception as e:
     print("get.php failed:", type(e).__name__)
 
-if len(out) < 3:
+if len(out) < 3 and len(movies_out) < 3 and len(series_out) < 3:
     sys.exit("ما رجع شي من الحساب - تأكد من السيرفر واليوزر والباسورد")
 open("playlist.m3u", "w", encoding="utf-8").write("\n".join(out) + "\n")
-print(f"live: {len(live)} | movies: {len(vod)} | series episodes: {n_series} | size: {os.path.getsize('playlist.m3u')//1024//1024} MB")
+open("movies.m3u", "w", encoding="utf-8").write("\n".join(movies_out) + "\n")
+open("series.m3u", "w", encoding="utf-8").write("\n".join(series_out) + "\n")
+mb = lambda f: round(os.path.getsize(f) / 1048576, 1)
+print(f"live: {len(live)} | movies: {len(vod)} | series episodes: {n_series}")
+print(f"sizes MB -> playlist: {mb('playlist.m3u')} | movies: {mb('movies.m3u')} | series: {mb('series.m3u')}")
 
 # 3) ⭐ مسلسلاتي: آخر حلقات المسلسلات المفضّلة (من favorites.txt)
 import re, time
