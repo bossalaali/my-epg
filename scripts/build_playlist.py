@@ -29,12 +29,38 @@ out = [header.rstrip("\n")]
 movies_out = ["#EXTM3U"]
 series_out = ["#EXTM3U"]
 
+# ربط القنوات مع الـ EPG: نطابق بالـ id أو بالاسم
+import re, xml.etree.ElementTree as ET
+def cname(t):
+    t = (t or "").lower()
+    t = re.sub(r"^[^:|]{1,6}[:|]\s*", "", t)                    # بادئة مثل "AR: " أو "UK| "
+    t = re.sub(r"\b(fhd|uhd|hd|sd|4k|hevc|h265|1080p?|720p?|backup|vip|\+1)\b", "", t)
+    t = t.replace("bein sports", "bein").replace("sports", "").replace("sport", "")
+    t = re.sub(r"[أإآ]", "ا", t).replace("ة", "ه")
+    return re.sub(r"[^0-9a-z\u0600-\u06ff]+", "", t)
+epg_ids, epg_names = set(), {}
+try:
+    g = ET.parse("guide.xml").getroot()
+    for c in g.findall("channel"):
+        cid = c.get("id"); epg_ids.add(cid)
+        for key in [cname(d.text) for d in c.findall("display-name")] + [cname(cid.split(".")[0])]:
+            if key: epg_names.setdefault(key, cid)
+except Exception as e:
+    print("guide.xml not loaded:", type(e).__name__)
+def match_epg(tid, name):
+    if tid in epg_ids: return tid
+    if tid and tid + "@SD" in epg_ids: return tid + "@SD"
+    return epg_names.get(cname(name)) or epg_names.get(cname((tid or "").split(".")[0])) or tid
+matched = 0
+
 # 1) 📺 القنوات المباشرة (مع tvg-id عشان تربط مع الـ EPG)
 cats = {c["category_id"]: c["category_name"] for c in api_list("get_live_categories")}
 live = api_list("get_live_streams")
 for s in live:
     name = (s.get("name") or "").replace(",", " ")
-    out.append(f'#EXTINF:-1 tvg-id="{s.get("epg_channel_id") or ""}" tvg-name="{name}" '
+    tid = match_epg(s.get("epg_channel_id") or "", name)
+    matched += tid in epg_ids
+    out.append(f'#EXTINF:-1 tvg-id="{tid}" tvg-name="{name}" '
                f'tvg-logo="{s.get("stream_icon") or ""}" group-title="{cats.get(s.get("category_id"), "")}",{name}')
     out.append(f"{server}/live/{user}/{pw}/{s['stream_id']}.ts")
 
@@ -64,6 +90,7 @@ open("playlist.m3u", "w", encoding="utf-8").write("\n".join(out) + "\n")
 open("movies.m3u", "w", encoding="utf-8").write("\n".join(movies_out) + "\n")
 open("series.m3u", "w", encoding="utf-8").write("\n".join(series_out) + "\n")
 mb = lambda f: round(os.path.getsize(f) / 1048576, 1)
+print(f"EPG matched channels: {matched} of {len(live)}")
 print(f"live: {len(live)} | movies: {len(vod)} | series episodes: {n_series}")
 print(f"sizes MB -> playlist: {mb('playlist.m3u')} | movies: {mb('movies.m3u')} | series: {mb('series.m3u')}")
 
