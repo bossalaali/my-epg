@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 */6 * * *"   # كل 6 ساعات
   workflow_dispatch:
+    inputs:
+      skip_epg:
+        description: "تخطي سحب المواعيد"
+        type: boolean
+        default: false
   push:
     paths:
       - favorites.txt
@@ -29,12 +34,14 @@ jobs:
 
       # 1) سحب مواعيد beIN + elCinema + OSN في ملف واحد
       - name: Grab EPG
+        if: ${{ !inputs.skip_epg }}
         working-directory: iptv-epg
         run: |
           npm install
           npm run grab --- --channels=../channels.xml --output=../guide.xml --gzip --days=3 --maxConnections=2
 
       - name: Commit EPG
+        if: ${{ !inputs.skip_epg }}
         run: |
           rm -rf iptv-epg
           git config user.name "epg-bot"

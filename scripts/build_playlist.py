@@ -24,6 +24,8 @@ try:
         body = "\n".join(l for l in raw.splitlines() if not l.startswith("#EXTM3U"))
         open("playlist.m3u", "w", encoding="utf-8").write(header + body + "\n")
         print("OK (get.php)")
+        print("live:", body.count("/live/"), "| movies:", body.count("/movie/"), "| series:", body.count("/series/"),
+              "| other:", sum(1 for l in body.splitlines() if l.startswith("http") and not any(k in l for k in ("/live/","/movie/","/series/"))))
         DONE = True
 except Exception as e:
     print("get.php failed:", type(e).__name__)
