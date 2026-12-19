@@ -52,7 +52,6 @@ def match_epg(tid, name):
     if tid and tid + "@SD" in epg_ids: return tid + "@SD"
     return epg_names.get(cname(name)) or epg_names.get(cname((tid or "").split(".")[0])) or tid
 matched = 0
-diag_ok, diag_no = [], []
 
 # 1) 📺 القنوات المباشرة (مع tvg-id عشان تربط مع الـ EPG)
 cats = {c["category_id"]: c["category_name"] for c in api_list("get_live_categories")}
@@ -61,8 +60,6 @@ for s in live:
     name = (s.get("name") or "").replace(",", " ")
     tid = match_epg(s.get("epg_channel_id") or "", name)
     matched += tid in epg_ids
-    if re.search(r"bein|mbc|osn|rotana|روتانا", name, re.I):
-        (diag_ok if tid in epg_ids else diag_no).append(f"{name} [{s.get('epg_channel_id') or '-'}] -> {tid if tid in epg_ids else 'X'}")
     out.append(f'#EXTINF:-1 tvg-id="{tid}" tvg-name="{name}" '
                f'tvg-logo="{s.get("stream_icon") or ""}" group-title="{cats.get(s.get("category_id"), "")}",{name}')
     out.append(f"{server}/live/{user}/{pw}/{s['stream_id']}.ts")
@@ -94,8 +91,6 @@ open("movies.m3u", "w", encoding="utf-8").write("\n".join(movies_out) + "\n")
 open("series.m3u", "w", encoding="utf-8").write("\n".join(series_out) + "\n")
 mb = lambda f: round(os.path.getsize(f) / 1048576, 1)
 print(f"EPG matched channels: {matched} of {len(live)}")
-print("=== MATCHED sample ==="); print("\n".join(diag_ok[:40]))
-print("=== NOT MATCHED sample ==="); print("\n".join(diag_no[:120]))
 print(f"live: {len(live)} | movies: {len(vod)} | series episodes: {n_series}")
 print(f"sizes MB -> playlist: {mb('playlist.m3u')} | movies: {mb('movies.m3u')} | series: {mb('series.m3u')}")
 
