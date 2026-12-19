@@ -135,8 +135,7 @@ if favs:
                        "latest": [{"season": e.get("season"), "episode": e.get("episode_num"),
                                    "title": e.get("title"), "added": int(e.get("added") or 0)} for e in latest]})
         print(f"✅ {fav} → {ser['name']} ({len(eps)} حلقة)")
-    if lines:
-        with open("playlist.m3u", "a", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
+    with open("my-series.m3u", "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n" + ("\n".join(lines) + "\n" if lines else ""))
     json.dump({"updated": int(time.time()), "series": report}, open("my-series.json", "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
