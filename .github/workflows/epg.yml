@@ -29,7 +29,7 @@ jobs:
         working-directory: iptv-epg
         run: |
           npm install
-          npm run grab --- --channels=../channels.xml --output=../guide.xml --gzip --days=3 --maxConnections=5
+          npm run grab --- --channels=../channels.xml --output=../guide.xml --gzip --days=3 --maxConnections=2
 
       - name: Commit EPG
         run: |
@@ -52,13 +52,10 @@ jobs:
           python3 scripts/build_playlist.py
           GIST_ID=$(gh api "gists?per_page=100" --jq '.[] | select(.description=="my-epg-playlist") | .id' | head -1)
           if [ -z "$GIST_ID" ]; then
-            echo "#EXTM3U" > playlist-init.m3u
-            GIST_ID=$(gh gist create playlist-init.m3u --desc "my-epg-playlist" | sed 's#.*/##')
-            git clone -q "https://x-access-token:${GH_TOKEN}@gist.github.com/${GIST_ID}.git" gist
-            git -C gist mv playlist-init.m3u playlist.m3u
-          else
-            git clone -q "https://x-access-token:${GH_TOKEN}@gist.github.com/${GIST_ID}.git" gist
+            GIST_ID=$(gh api gists -f description="my-epg-playlist" -F public=false -f 'files[playlist.m3u][content]=#EXTM3U' --jq .id)
           fi
+          [ -n "$GIST_ID" ] || { echo "ما قدرت أسوي الـ Gist - تأكد من صلاحية gist في التوكن"; exit 1; }
+          git clone -q "https://x-access-token:${GH_TOKEN}@gist.github.com/${GIST_ID}.git" gist
           cp playlist.m3u gist/playlist.m3u
           cd gist
           git config user.name "epg-bot"
